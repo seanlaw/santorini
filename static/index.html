@@ -14,9 +14,19 @@
     <div id="board" role="group" aria-label="Game board"></div>
     <footer>
       <p>Numbers in the corners show tower height. Blue circles are domes.</p>
-      <button id="reset" type="button">New game</button>
+      <div class="buttons">
+        <button id="undo" type="button">Undo</button>
+        <button id="show-history" type="button">History</button>
+        <button id="reset" type="button">New game</button>
+      </div>
     </footer>
   </main>
+  <dialog id="history" aria-labelledby="history-title">
+    <h2 id="history-title">History</h2>
+    <p>Latest first. Undo takes back one step at a time.</p>
+    <ol id="steps" reversed tabindex="0" aria-label="Steps"></ol>
+    <form method="dialog"><button>Close</button></form>
+  </dialog>
   <script src="/game.js"></script>
 </body>
 </html>

@@ -12,6 +12,7 @@ from threading import Lock
 
 from game import Game, IllegalMove
 
+ACTIONS = ("/api/place", "/api/move", "/api/build", "/api/undo", "/api/reset")
 MAX_BODY = 1000  # bytes; real requests are far smaller
 STATIC = Path(__file__).resolve().parent / "static"
 FILES = {
@@ -25,6 +26,9 @@ def act(game, path, data):
     """Apply one POST request to the game."""
     if path == "/api/reset":
         game.reset()
+        return
+    if path == "/api/undo":
+        game.undo()
         return
     row, col = data["row"], data["col"]
     if type(row) is not int or type(col) is not int:
@@ -52,7 +56,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(404, {"error": "Not found."})
 
     def do_POST(self):
-        if self.path not in ("/api/place", "/api/move", "/api/build", "/api/reset"):
+        if self.path not in ACTIONS:
             self.send_json(404, {"error": "Not found."})
             return
         # Browsers can't send JSON cross-site without permission, so this

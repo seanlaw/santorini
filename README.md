@@ -63,6 +63,12 @@ EOF
 sudo systemctl enable --now santorini
 ```
 
+## History and undo
+
+**History** lists every placement, move and build. **Undo** takes back the
+latest one, and you can keep pressing it to rewind to the start, even after a
+win. An undone step can't be redone, and starting a new game clears the history.
+
 ## Rules
 
 These are the standard two-player rules, without god powers.

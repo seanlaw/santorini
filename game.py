@@ -30,6 +30,38 @@ class Game:
         self.phase = "place"  # place, move, build or over
         self.moved = None  # the worker that must build
         self.winner = None
+        self.history = []  # every action so far, oldest first
+        self.snapshots = []  # the state before each action in history
+
+    def record(self, action, worker, row, col):
+        """Log a legal action. Call this before changing anything."""
+        self.history.append(
+            {"action": action, "worker": worker, "row": row, "col": col}
+        )
+        self.snapshots.append(
+            (
+                [list(heights) for heights in self.heights],
+                dict(self.positions),
+                self.turn,
+                self.phase,
+                self.moved,
+                self.winner,
+            )
+        )
+
+    def undo(self):
+        """Take back the latest placement, move or build."""
+        if not self.history:
+            raise IllegalMove("There is nothing to undo.")
+        self.history.pop()
+        (
+            self.heights,
+            self.positions,
+            self.turn,
+            self.phase,
+            self.moved,
+            self.winner,
+        ) = self.snapshots.pop()
 
     def is_open(self, square):
         """True if a worker could stand or build there: no worker and no dome."""
@@ -71,7 +103,9 @@ class Game:
     def place(self, row, col):
         if (row, col) not in self.legal_placements():
             raise IllegalMove("You can't place a worker there.")
-        self.positions[WORKERS[len(self.positions)][0]] = (row, col)
+        worker = WORKERS[len(self.positions)][0]
+        self.record("place", worker, row, col)
+        self.positions[worker] = (row, col)
         if len(self.positions) == len(WORKERS):
             self.start_turn(TEAMS[0])
         else:
@@ -80,6 +114,7 @@ class Game:
     def move(self, worker, row, col):
         if (row, col) not in self.legal_moves(worker):
             raise IllegalMove("That worker can't move there.")
+        self.record("move", worker, row, col)
         self.positions[worker] = (row, col)
         if self.heights[row][col] == WIN_LEVEL:
             self.finish(self.turn)
@@ -90,6 +125,7 @@ class Game:
     def build(self, row, col):
         if (row, col) not in self.legal_builds():
             raise IllegalMove("You can't build there.")
+        self.record("build", self.moved, row, col)
         self.heights[row][col] += 1
         self.moved = None
         self.start_turn(self.opponent())
@@ -109,11 +145,12 @@ class Game:
 
     def to_dict(self):
         return {
-            "heights": self.heights,
+            "heights": [list(heights) for heights in self.heights],
             "phase": self.phase,
             "turn": self.turn,
             "moved": self.moved,
             "winner": self.winner,
+            "history": list(self.history),
             # Where the next placement or build may go.
             "targets": self.legal_placements() or self.legal_builds(),
             "workers": [

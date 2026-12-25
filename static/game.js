@@ -6,12 +6,12 @@ let state = null;
 let selectedId = null;
 
 const workerAt = (row, col) => state.workers.find((w) => w.row === row && w.col === col);
-const teamName = (team) => team[0].toUpperCase() + team.slice(1);
-const workerName = (worker) => `${worker.team} worker ${worker.id.split("-")[1]}`;
+const capitalize = (text) => text[0].toUpperCase() + text.slice(1);
+const workerName = (id) => id.replace("-", " worker ");
 
 function prompt() {
-  const team = teamName(state.turn);
-  if (state.phase === "over") return `${teamName(state.winner)} wins!`;
+  const team = capitalize(state.turn);
+  if (state.phase === "over") return `${capitalize(state.winner)} wins!`;
   if (state.phase === "place") return `${team}: place a worker on an empty square.`;
   if (state.phase === "build") return `${team}: build next to the worker you moved.`;
   return selectedId
@@ -22,8 +22,24 @@ function prompt() {
 function describe(row, col, height, worker) {
   const parts = [`Row ${row + 1}, column ${col + 1}`];
   parts.push(height === DOME ? "domed" : `level ${height}`);
-  if (worker) parts.push(workerName(worker));
+  if (worker) parts.push(workerName(worker.id));
   return parts.join(", ");
+}
+
+function describeStep({ action, worker, row, col }) {
+  const verb = { place: "placed on", move: "moved to", build: "built on" }[action];
+  return `${capitalize(worker.replace("-", " "))} ${verb} row ${row + 1}, column ${col + 1}`;
+}
+
+function drawHistory() {
+  document.getElementById("undo").disabled = !state.history.length;
+  document.getElementById("show-history").disabled = !state.history.length;
+  const items = state.history.map((step) => {
+    const item = document.createElement("li");
+    item.textContent = describeStep(step);
+    return item;
+  });
+  document.getElementById("steps").replaceChildren(...items.reverse());
 }
 
 function addPart(square, className, text = "") {
@@ -64,8 +80,20 @@ function draw(message) {
     square.addEventListener("click", () => clickSquare(row, col, worker, legal));
     board.append(square);
   }));
+  drawHistory();
   if (focused >= 0) board.children[focused].focus();
   statusLine.textContent = message ? `${message} ${prompt()}` : prompt();
+}
+
+// Why the selected worker can't move to an empty square. The server still decides.
+function whyNot(row, col) {
+  const from = state.workers.find((w) => w.id === selectedId);
+  const height = state.heights[row][col];
+  if (Math.max(Math.abs(row - from.row), Math.abs(col - from.col)) > 1) {
+    return "Too far: workers move one square at a time.";
+  }
+  if (height === DOME) return "That tower has a dome, so it's closed.";
+  return "Too high: workers climb one level at a time.";
 }
 
 function clickSquare(row, col, worker, legal) {
@@ -80,6 +108,8 @@ function clickSquare(row, col, worker, legal) {
       selectedId = worker.id === selectedId ? null : worker.id;
       draw();
     }
+  } else if (selectedId) {
+    draw(whyNot(row, col));
   }
 }
 
@@ -101,6 +131,10 @@ async function send(path, body) {
   }
 }
 
+document.getElementById("undo").addEventListener("click", () => send("/api/undo", {}));
+document.getElementById("show-history").addEventListener("click", () => {
+  document.getElementById("history").showModal();
+});
 document.getElementById("reset").addEventListener("click", () => {
   const underway = state?.workers.length && state.phase !== "over";
   if (!underway || confirm("Start a new game? The current one will be lost.")) {

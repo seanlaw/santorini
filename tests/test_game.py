@@ -1,6 +1,7 @@
 import json
 import threading
 import unittest
+from random import Random
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -74,6 +75,12 @@ class GameTest(unittest.TestCase):
         self.game.positions["orange-1"] = (2, 1)
         self.assertNotIn((2, 1), self.game.legal_moves("purple-1"))
 
+    def test_level_two_is_reached_only_from_level_one_or_higher(self):
+        self.game.heights[0][1] = 2
+        self.assertNotIn((0, 1), self.game.legal_moves("purple-1"))
+        self.game.heights[1][1] = 1
+        self.assertIn((0, 1), self.game.legal_moves("purple-1"))
+
     def test_climb_one_level_or_drop_any_number(self):
         self.game.heights[1][1] = 2
         self.game.heights[0][1] = 3
@@ -108,6 +115,37 @@ class GameTest(unittest.TestCase):
         self.game.move("purple-1", 1, 2)
         self.game.build(2, 2)
         self.assertEqual((self.game.phase, self.game.winner), ("over", "purple"))
+
+    def test_history_lists_every_action(self):
+        self.game.move("purple-1", 2, 2)
+        self.game.build(1, 1)
+        with self.assertRaises(IllegalMove):
+            self.game.build(0, 0)
+        self.assertEqual([s["action"] for s in self.game.history], ["place"] * 4 + ["move", "build"])
+        self.assertEqual(
+            self.game.history[-1],
+            {"action": "build", "worker": "purple-1", "row": 1, "col": 1},
+        )
+
+    def test_undo_rewinds_a_whole_game_step_by_step(self):
+        game = Game()
+        states = []
+        random = Random(1)
+        while game.phase != "over":
+            states.append(game.to_dict())
+            if game.phase == "place":
+                game.place(*random.choice(game.legal_placements()))
+            elif game.phase == "build":
+                game.build(*random.choice(game.legal_builds()))
+            else:
+                moves = [(w, s) for w in game.positions for s in game.legal_moves(w)]
+                worker, square = random.choice(moves)
+                game.move(worker, *square)
+        while states:
+            game.undo()
+            self.assertEqual(game.to_dict(), states.pop())
+        with self.assertRaises(IllegalMove):
+            game.undo()
 
     def test_reset(self):
         self.game.move("purple-1", 2, 2)
@@ -154,8 +192,11 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.request("/api/move", move)[0], 409)
         self.assertEqual(self.request("/api/build", {"row": 1, "col": 1})[0], 200)
         self.assertEqual(self.server.game.turn, "orange")
+        self.assertEqual(self.request("/api/undo", {})[0], 200)
+        self.assertEqual(self.server.game.phase, "build")
         self.assertEqual(self.request("/api/reset", {})[0], 200)
         self.assertEqual(self.server.game.phase, "place")
+        self.assertEqual(self.request("/api/undo", {})[0], 409)
 
 
 if __name__ == "__main__":
