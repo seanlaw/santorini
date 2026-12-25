@@ -4,6 +4,7 @@ const board = document.getElementById("board");
 const statusLine = document.getElementById("status");
 let state = null;
 let selectedId = null;
+let winShown = false;
 
 const workerAt = (row, col) => state.workers.find((w) => w.row === row && w.col === col);
 const capitalize = (text) => text[0].toUpperCase() + text.slice(1);
@@ -26,17 +27,26 @@ function describe(row, col, height, worker) {
   return parts.join(", ");
 }
 
-function describeStep({ action, worker, row, col }) {
-  const verb = { place: "placed on", move: "moved to", build: "built on" }[action];
-  return `${capitalize(worker.replace("-", " "))} ${verb} row ${row + 1}, column ${col + 1}`;
+// The two workers of a team look alike, so a move says where it started.
+function describeSteps(history) {
+  const lastSeen = {};
+  return history.map(({ action, worker, row, col }) => {
+    const team = capitalize(worker.split("-")[0]);
+    const square = `row ${row + 1}, column ${col + 1}`;
+    if (action === "build") return `${team} built on ${square}`;
+    const from = lastSeen[worker];
+    lastSeen[worker] = square;
+    if (action === "place") return `${team} placed on ${square}`;
+    return `${team} moved ${from ? `from ${from} ` : ""}to ${square}`;
+  });
 }
 
 function drawHistory() {
   document.getElementById("undo").disabled = !state.history.length;
   document.getElementById("show-history").disabled = !state.history.length;
-  const items = state.history.map((step) => {
+  const items = describeSteps(state.history).map((text) => {
     const item = document.createElement("li");
-    item.textContent = describeStep(step);
+    item.textContent = text;
     return item;
   });
   document.getElementById("steps").replaceChildren(...items.reverse());
@@ -47,6 +57,40 @@ function addPart(square, className, text = "") {
   part.className = className;
   part.textContent = text;
   square.append(part);
+}
+
+function addArt(square, symbol, className = "art") {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  svg.setAttribute("class", className);
+  use.setAttribute("href", `#${symbol}`);
+  svg.append(use);
+  square.append(svg);
+}
+
+function announceWin() {
+  const { winner } = state;
+  const climbed = state.workers.some(
+    (w) => w.team === winner && state.heights[w.row][w.col] === DOME - 1,
+  );
+  const loser = state.workers.find((w) => w.team !== winner).team;
+  const dialog = document.getElementById("win");
+  dialog.className = winner;
+  document.querySelector("#win-bust use").setAttribute("href", `#${winner}`);
+  document.getElementById("win-title").textContent = `${capitalize(winner)} wins!`;
+  document.getElementById("win-reason").textContent = climbed
+    ? `${capitalize(winner)} climbed to the third level.`
+    : `${capitalize(loser)} has no move left.`;
+  const colors = ["#f0c33c", "#ffffff", "#6aaee3", "#f08a3c", "#c9a2e0"];
+  const pieces = Array.from({ length: 30 }, (_, i) => {
+    const piece = document.createElement("i");
+    piece.style.left = `${Math.random() * 100}%`;
+    piece.style.background = colors[i % colors.length];
+    piece.style.animationDelay = `${-Math.random() * 3}s`;
+    return piece;
+  });
+  document.getElementById("confetti").replaceChildren(...pieces);
+  dialog.showModal();
 }
 
 function draw(warning) {
@@ -72,17 +116,21 @@ function draw(warning) {
       describe(row, col, height, worker) + (legal ? ", available" : ""),
     );
     for (let level = 1; level <= Math.min(height, DOME - 1); level++) {
-      addPart(square, `block level-${level}`);
+      addArt(square, `level-${level}`);
     }
-    if (height === DOME) addPart(square, "dome");
+    if (height === DOME) addArt(square, "dome");
     else if (height > 0) addPart(square, "height", height);
-    if (worker) addPart(square, `worker ${worker.team}`, worker.id.split("-")[1]);
+    if (worker) addArt(square, worker.team, `worker on-${height}`);
     square.addEventListener("click", () => clickSquare(row, col, worker, legal));
     board.append(square);
   }));
   drawHistory();
   if (focused >= 0) board.children[focused].focus();
   statusLine.textContent = prompt();
+  const over = state.phase === "over";
+  statusLine.className = over ? `won ${state.winner}` : "";
+  if (over && !winShown) announceWin();
+  winShown = over;
   if (warning) {
     const text = document.createElement("strong");
     text.textContent = warning;
@@ -136,6 +184,10 @@ async function send(path, body) {
   }
 }
 
+document.getElementById("win-new").addEventListener("click", () => {
+  document.getElementById("win").close();
+  send("/api/reset", {});
+});
 document.getElementById("undo").addEventListener("click", () => send("/api/undo", {}));
 document.getElementById("show-history").addEventListener("click", () => {
   document.getElementById("history").showModal();
