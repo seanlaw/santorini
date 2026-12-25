@@ -2,7 +2,7 @@
 
 body {
   margin: 0;
-  min-height: 100vh;
+  min-height: 100svh; /* the space left while Safari's bars are showing */
   display: grid;
   place-items: center;
   background: #e4edf0;
@@ -10,7 +10,8 @@ body {
   font-family: system-ui, sans-serif;
 }
 
-main { width: min(92vw, 72vh, 600px); padding: 16px 0; }
+/* The 200px leaves room for everything above and below the square board. */
+main { width: min(92vw, max(240px, 100svh - 200px), 600px); padding: 12px 0; }
 h1 { margin: 0 0 4px; font-size: 1.5rem; }
 
 #board {
@@ -31,6 +32,7 @@ h1 { margin: 0 0 4px; font-size: 1.5rem; }
   background: #b9cf9f;
   color: inherit;
   font: inherit;
+  touch-action: manipulation; /* no zoom on a quick double tap */
 }
 .square.dark { background: #abc48f; }
 .square.active { cursor: pointer; }
@@ -80,11 +82,13 @@ h1 { margin: 0 0 4px; font-size: 1.5rem; }
   border-radius: 50%;
   background: #1d3440b0;
 }
-.square.legal:hover::after { inset: 34%; }
+@media (hover: hover) {
+  .square.legal:hover::after { inset: 34%; }
+}
 
 footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 12px; }
 footer p { margin: 0; font-size: 0.9rem; }
-#status { margin: 0 0 12px; min-height: 1.5em; font-size: 1.1rem; }
+#status { margin: 0 0 12px; min-height: 1.5em; }
 #reset {
   flex: none;
   padding: 8px 14px;

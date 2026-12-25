@@ -15,7 +15,7 @@ function prompt() {
   if (state.phase === "place") return `${team}: place a worker on an empty square.`;
   if (state.phase === "build") return `${team}: build next to the worker you moved.`;
   return selectedId
-    ? `${team}: choose where to move, or pick your other worker.`
+    ? `${team}: choose where to move.`
     : `${team}: choose a worker to move.`;
 }
 
