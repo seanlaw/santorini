@@ -22,6 +22,8 @@ These are the standard two-player rules, without god powers.
 You win at once by moving a worker up to level 3. You lose if you can't move
 on your turn. Blocks never run out.
 
+**Rules** opens a short reminder of these rules during play.
+
 **History** lists every placement, move and build. **Undo** takes back the
 latest one, and you can keep pressing it to rewind to the start, even after a
 win. An undone step can't be redone, and starting a new game clears the history.

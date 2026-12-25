@@ -4,6 +4,20 @@
 export function ArtDefinitions() {
   return (
     <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+      <defs>
+        <radialGradient id="skin-purple" cx="0.42" cy="0.35" r="0.7"><stop offset="0" stopColor="#ffdcb8" /><stop offset="0.6" stopColor="#f2b98a" /><stop offset="1" stopColor="#d08a5c" /></radialGradient>
+        <radialGradient id="skin-orange" cx="0.42" cy="0.35" r="0.7"><stop offset="0" stopColor="#ffe6cf" /><stop offset="0.6" stopColor="#f9c6a0" /><stop offset="1" stopColor="#dd9166" /></radialGradient>
+        <radialGradient id="hair-purple" cx="0.42" cy="0.35" r="0.7"><stop offset="0" stopColor="#d5a8f2" /><stop offset="0.6" stopColor="#a566d0" /><stop offset="1" stopColor="#7536a3" /></radialGradient>
+        <linearGradient id="beard-purple" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ecd3fb" /><stop offset="0.5" stopColor="#c795e8" /><stop offset="1" stopColor="#8c4bb8" /></linearGradient>
+        <linearGradient id="robe-purple" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8b3cc4" /><stop offset="1" stopColor="#4a1670" /></linearGradient>
+        <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe88a" /><stop offset="0.5" stopColor="#f4bd2f" /><stop offset="1" stopColor="#c07d0c" /></linearGradient>
+        <linearGradient id="hair-orange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8a3a12" /><stop offset="0.5" stopColor="#b2511c" /><stop offset="1" stopColor="#6b260a" /></linearGradient>
+        <radialGradient id="helmet-orange" cx="0.42" cy="0.35" r="0.7"><stop offset="0" stopColor="#ffc56b" /><stop offset="0.5" stopColor="#f58a2a" /><stop offset="1" stopColor="#c24e0c" /></radialGradient>
+        <linearGradient id="crest-orange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e8481c" /><stop offset="1" stopColor="#96230a" /></linearGradient>
+        <linearGradient id="robe-orange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f07a26" /><stop offset="1" stopColor="#a83c08" /></linearGradient>
+        <radialGradient id="iris-purple" cx="0.42" cy="0.35" r="0.7"><stop offset="0" stopColor="#b36be8" /><stop offset="1" stopColor="#4b1a78" /></radialGradient>
+        <radialGradient id="iris-orange" cx="0.42" cy="0.35" r="0.7"><stop offset="0" stopColor="#4cc79a" /><stop offset="1" stopColor="#0f6b5c" /></radialGradient>
+      </defs>
       <symbol id="level-1" viewBox="0 0 100 100">
         {/* Stone base with a colonnade */}
         <rect x="5" y="8" width="90" height="68" rx="1.5" fill="#e6d3ab"/>
@@ -37,43 +51,52 @@ export function ArtDefinitions() {
         <path d="M35 30C35 20 39 13 44 11" fill="none" stroke="#b9dcf6" strokeWidth="3" strokeLinecap="round"/>
         <circle cx="50" cy="5" r="3" fill="#f0c33c"/>
       </symbol>
-      <symbol id="purple" viewBox="0 0 64 74">
-        {/* Bearded god with a laurel wreath */}
-        <g stroke="#2e1142" strokeWidth="2" strokeLinejoin="round">
-          <path d="M3 73C3 57 15 52 32 52S61 57 61 73Z" fill="#7a2fa6"/>
-          <path d="M32 3C17 3 10 13 11 25C8 31 10 40 16 43H48C54 40 56 31 53 25C54 13 47 3 32 3Z" fill="#b98ad6"/>
-          <path d="M18 33C16 45 20 53 25 58C28 62 30 64 32 67C34 64 36 62 39 58C44 53 48 45 46 33Z" fill="#dcc4ee"/>
+      <symbol id="purple" viewBox="0 0 128 148">
+        {/* Kindly bearded god with a gold laurel wreath */}
+        <path d="M4 148C4 120 32 108 64 108S124 120 124 148Z" fill="url(#robe-purple)" />
+        <path d="M14 148C30 128 74 130 104 118C112 121 119 129 123 140C92 138 56 138 40 148Z" fill="#b06ae0" opacity="0.75" />
+        <g fill="url(#hair-purple)">
+          <circle cx="24" cy="76" r="17" /><circle cx="104" cy="76" r="17" />
+          <circle cx="25" cy="52" r="20" /><circle cx="103" cy="52" r="20" />
+          <circle cx="42" cy="29" r="21" /><circle cx="86" cy="29" r="21" /><circle cx="64" cy="22" r="21" />
         </g>
-        <path d="M19 20C19 13 45 13 45 20V33C45 40 40 42 32 42S19 40 19 33Z" fill="#fbeedb"/>
-        <path d="M19 32C22 38 26 37 32 36C38 37 42 38 45 32V42H19Z" fill="#dcc4ee"/>
-        <path d="M25 46C25 51 28 54 29 58M39 46C39 51 36 54 35 58M32 49V60" fill="none" stroke="#9a68bb" strokeWidth="2" strokeLinecap="round"/>
-        <path d="M23 22.5H29M35 22.5H41" stroke="#7c4a9c" strokeWidth="2.5" strokeLinecap="round"/>
-        <circle cx="26.5" cy="27" r="2" fill="#2e1142"/><circle cx="37.5" cy="27" r="2" fill="#2e1142"/>
-        <path d="M32 25V33" stroke="#d3ab80" strokeWidth="3" strokeLinecap="round"/>
-        <path d="M32 36C28 35 24 37 22 41C26 42 30 41 32 38.5C34 41 38 42 42 41C40 37 36 35 32 36Z" fill="#b98ad6"/>
-        <path d="M29 43.5H35" stroke="#9c3d3d" strokeWidth="2.5" strokeLinecap="round"/>
-        <g fill="#f0c33c" stroke="#7d5c05">
-          <ellipse cx="13" cy="20" rx="3" ry="5.5" transform="rotate(20 13 20)"/><ellipse cx="51" cy="20" rx="3" ry="5.5" transform="rotate(-20 51 20)"/>
-          <ellipse cx="19" cy="13" rx="3" ry="5.5" transform="rotate(50 19 13)"/><ellipse cx="45" cy="13" rx="3" ry="5.5" transform="rotate(-50 45 13)"/>
-          <ellipse cx="27" cy="10" rx="3" ry="5" transform="rotate(75 27 10)"/><ellipse cx="37" cy="10" rx="3" ry="5" transform="rotate(-75 37 10)"/>
+        <ellipse cx="25" cy="74" rx="8" ry="10" fill="url(#skin-purple)" />
+        <ellipse cx="103" cy="74" rx="8" ry="10" fill="url(#skin-purple)" />
+        <ellipse cx="64" cy="66" rx="39" ry="38" fill="url(#skin-purple)" />
+        <path d="M25 74C16 104 34 138 64 146C94 138 112 104 103 74C100 88 90 92 80 88C70 84 58 84 48 88C38 92 28 88 25 74Z" fill="url(#beard-purple)" />
+        <path d="M36 98C36 114 44 126 54 132M92 98C92 114 84 126 74 132M50 112C52 122 57 130 64 137M78 112C76 122 71 130 64 137" fill="none" stroke="#8c4bb8" strokeWidth="3" strokeLinecap="round" opacity="0.6" />
+        <ellipse cx="37" cy="79" rx="7" ry="4.5" fill="#f0786a" opacity="0.4" /><ellipse cx="91" cy="79" rx="7" ry="4.5" fill="#f0786a" opacity="0.4" />
+        <ellipse cx="48" cy="63" rx="11.5" ry="13.5" fill="#fff" /><circle cx="49.5" cy="64" r="9.4" fill="url(#iris-purple)" /><circle cx="49.5" cy="64" r="5.4" fill="#1c0d1f" /><circle cx="46.3" cy="60.2" r="3.2" fill="#fff" /><circle cx="52.9" cy="68" r="1.6" fill="#fff" opacity="0.8" /><ellipse cx="80" cy="63" rx="11.5" ry="13.5" fill="#fff" /><circle cx="78.5" cy="64" r="9.4" fill="url(#iris-purple)" /><circle cx="78.5" cy="64" r="5.4" fill="#1c0d1f" /><circle cx="75.3" cy="60.2" r="3.2" fill="#fff" /><circle cx="81.9" cy="68" r="1.6" fill="#fff" opacity="0.8" />
+        <path d="M35 61C39 51 56 51 61 60M67 60C72 51 89 51 93 61" fill="none" stroke="#5a2c33" strokeWidth="4" strokeLinecap="round" />
+        <path d="M32 46C38 37 51 36 58 41M96 46C90 37 77 36 70 41" fill="none" stroke="#7a3fa6" strokeWidth="7.5" strokeLinecap="round" />
+        <path d="M51 99Q64 117 77 99Z" fill="#7a1f2e" /><path d="M57 107Q64 103 71 107Q64 113 57 107Z" fill="#f0808a" />
+        <path d="M64 87C54 81 38 86 31 99C44 104 58 102 64 95C70 102 84 104 97 99C90 86 74 81 64 87Z" fill="#f3e0fd" />
+        <path d="M64 87C54 81 38 86 31 99C46 97 57 94 64 95C71 94 82 97 97 99C90 86 74 81 64 87Z" fill="#dcb6f3" opacity="0.6" />
+        <ellipse cx="64" cy="79" rx="10" ry="8" fill="#e59a6c" /><ellipse cx="61" cy="76" rx="4" ry="2.6" fill="#ffe3c8" opacity="0.85" />
+        <g fill="url(#gold)" stroke="#a5690a" strokeWidth="1">
+          <ellipse cx="21" cy="48" rx="5.5" ry="10" transform="rotate(18 21 48)" /><ellipse cx="107" cy="48" rx="5.5" ry="10" transform="rotate(-18 107 48)" /><ellipse cx="28" cy="34" rx="5.5" ry="10" transform="rotate(38 28 34)" /><ellipse cx="100" cy="34" rx="5.5" ry="10" transform="rotate(-38 100 34)" /><ellipse cx="40" cy="24" rx="5.5" ry="10" transform="rotate(58 40 24)" /><ellipse cx="88" cy="24" rx="5.5" ry="10" transform="rotate(-58 88 24)" /><ellipse cx="54" cy="19" rx="5.5" ry="10" transform="rotate(78 54 19)" /><ellipse cx="74" cy="19" rx="5.5" ry="10" transform="rotate(-78 74 19)" />
         </g>
-        <path d="M9 72C12 66 18 62 24 61M55 72C52 66 46 62 40 61" fill="none" stroke="#d3aaec" strokeWidth="3" strokeLinecap="round"/>
       </symbol>
-      <symbol id="orange" viewBox="0 0 64 74">
-        {/* Goddess in a crested helmet */}
-        <g stroke="#4a1a04" strokeWidth="2" strokeLinejoin="round">
-          <path d="M4 73C4 60 16 56 32 56S60 60 60 73Z" fill="#c24e12"/>
-          <path d="M17 24C12 40 14 52 18 57H46C50 52 52 40 47 24Z" fill="#6f2d0c"/>
-          <path d="M26 44H38V56C38 61 26 61 26 56Z" fill="#f3dcc0"/>
-          <path d="M20 22H44V36C44 44 37 50 32 50S20 44 20 36Z" fill="#fbeedb"/>
-          <path d="M9 21C5 5 19 1 32 1S59 5 55 21C50 11 44 9 32 9S14 11 9 21Z" fill="#8f2f08"/>
-          <path d="M15 30C13 14 22 8 32 8S51 14 49 30L43 26C40 23 36 23 32 29C28 23 24 23 21 26Z" fill="#f08a3c"/>
-        </g>
-        <path d="M17 4L19 10M25 2V9M32 1V8M39 2V9M47 4L45 10" stroke="#f0c33c" strokeWidth="2"/>
-        <circle cx="26.5" cy="32" r="1.8" fill="#4a1a04"/><circle cx="37.5" cy="32" r="1.8" fill="#4a1a04"/>
-        <path d="M32 31V38" stroke="#cfa980" strokeWidth="2.5" strokeLinecap="round"/>
-        <path d="M28.5 43H35.5" stroke="#b03a2e" strokeWidth="2.5" strokeLinecap="round"/>
-        <path d="M12 73C18 65 25 64 32 70C39 64 46 65 52 73" fill="none" stroke="#ffc48f" strokeWidth="3"/>
+      <symbol id="orange" viewBox="0 0 128 148">
+        {/* Brave goddess in a crested helmet */}
+        <path d="M27 56C6 88 8 128 30 138C46 144 54 126 50 106H78C74 126 82 144 98 138C120 128 122 88 101 56Z" fill="url(#hair-orange)" />
+        <path d="M22 88C18 106 22 122 32 130M106 88C110 106 106 122 96 130" fill="none" stroke="#e08542" strokeWidth="3.5" strokeLinecap="round" opacity="0.7" />
+        <path d="M10 148C10 128 34 118 64 118S118 128 118 148Z" fill="url(#robe-orange)" />
+        <path d="M53 98H75V118C75 128 53 128 53 118Z" fill="#dd9166" />
+        <path d="M40 121C48 134 80 134 88 121L93 124C84 142 44 142 35 124Z" fill="url(#gold)" />
+        <path d="M27 64C27 92 44 110 64 110S101 92 101 64C101 42 86 32 64 32S27 42 27 64Z" fill="url(#skin-orange)" />
+        <path d="M27 70C30 54 46 48 64 58C82 48 98 54 101 70C106 44 88 34 64 34S22 44 27 70Z" fill="url(#hair-orange)" />
+        <path d="M19 34C14 10 40 1 64 1S114 10 109 34C98 20 82 16 64 16S30 20 19 34Z" fill="url(#crest-orange)" />
+        <path d="M32 9L37 20M47 4L50 16M64 2V15M81 4L78 16M96 9L91 20" stroke="#ff9a5c" strokeWidth="3" strokeLinecap="round" opacity="0.8" />
+        <path d="M21 62C16 28 38 14 64 14S112 28 107 62C98 47 80 43 64 52C48 43 30 47 21 62Z" fill="url(#helmet-orange)" />
+        <path d="M21 62C30 47 48 43 64 52C80 43 98 47 107 62" fill="none" stroke="url(#gold)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M36 32C42 24 50 21 58 20" fill="none" stroke="#fff3d6" strokeWidth="5" strokeLinecap="round" opacity="0.8" />
+        <circle cx="64" cy="38" r="6" fill="url(#gold)" stroke="#a5690a" strokeWidth="1" />
+        <ellipse cx="38" cy="90" rx="8" ry="5" fill="#f26a5a" opacity="0.4" /><ellipse cx="90" cy="90" rx="8" ry="5" fill="#f26a5a" opacity="0.4" />
+        <ellipse cx="47" cy="75" rx="12" ry="14" fill="#fff" /><circle cx="48.5" cy="76" r="9.4" fill="url(#iris-orange)" /><circle cx="48.5" cy="76" r="5.4" fill="#1c0d1f" /><circle cx="45.3" cy="72.2" r="3.2" fill="#fff" /><circle cx="51.9" cy="80" r="1.6" fill="#fff" opacity="0.8" /><ellipse cx="81" cy="75" rx="12" ry="14" fill="#fff" /><circle cx="79.5" cy="76" r="9.4" fill="url(#iris-orange)" /><circle cx="79.5" cy="76" r="5.4" fill="#1c0d1f" /><circle cx="76.3" cy="72.2" r="3.2" fill="#fff" /><circle cx="82.9" cy="80" r="1.6" fill="#fff" opacity="0.8" />
+        <path d="M34 74C37 62 54 61 60 72M94 74C91 62 74 61 68 72M35 72L29 69M38 67L33 62M93 72L99 69M90 67L95 62" fill="none" stroke="#3d150a" strokeWidth="3.2" strokeLinecap="round" />
+        <path d="M60 89Q64 93 68 89" fill="none" stroke="#c9744e" strokeWidth="3" strokeLinecap="round" />
+        <path d="M52 96Q64 101 76 96Q72 107 64 107T52 96Z" fill="#8c1f2c" /><path d="M55 97.5Q64 101 73 97.5L71 100.5Q64 103 57 100.5Z" fill="#fff" />
       </symbol>
     </svg>
   );

@@ -111,6 +111,38 @@ function HistoryDialog({ steps, onClose }) {
   );
 }
 
+function RulesDialog({ onClose }) {
+  return (
+    <Dialog id="rules" aria-labelledby="rules-title" onClose={onClose}>
+      <h2 id="rules-title">How to play</h2>
+      <p className="key-rule">
+        <strong>To win, move a worker up to level 3.</strong> Reaching level 2 isn't enough.
+      </p>
+      <ol>
+        <li>
+          <strong>Place.</strong> Purple puts two workers on the board, then orange does.
+        </li>
+        <li>
+          <strong>Move.</strong> On your turn, move one of your workers one square in any
+          direction. The square can't have a worker or a dome.
+        </li>
+        <li>
+          <strong>Build.</strong> Then add one level next to the worker you moved. Building on
+          level 3 adds a dome, which closes that square.
+        </li>
+      </ol>
+      <p className="key-rule">
+        <strong>Climb only one level per move:</strong> ground, then 1, then 2, then 3. You can
+        step down any number of levels.
+      </p>
+      <p>If you can't move on your turn, you lose.</p>
+      <form method="dialog">
+        <button>Close</button>
+      </form>
+    </Dialog>
+  );
+}
+
 const CONFETTI = ["#f0c33c", "#ffffff", "#6aaee3", "#f08a3c", "#c9a2e0"];
 
 function WinDialog({ game, onNewGame, onClose }) {
@@ -152,6 +184,7 @@ export default function App() {
   const [selected, setSelected] = useState(null);
   const [warning, setWarning] = useState("");
   const [showHistory, setShowHistory] = useState(false);
+  const [showRules, setShowRules] = useState(false);
   const [winClosed, setWinClosed] = useState(false);
   const game = replay(steps);
   const over = game.phase === "over";
@@ -198,7 +231,10 @@ export default function App() {
     <>
       <ArtDefinitions />
       <main>
-        <h1>Santorini</h1>
+        <header>
+          <h1>Santorini</h1>
+          <button type="button" onClick={() => setShowRules(true)}>Rules</button>
+        </header>
         <p id="status" role="status" className={over ? `won ${game.winner}` : undefined}>
           {warning && <strong>{warning} </strong>}
           {prompt(game, selected)}
@@ -237,6 +273,7 @@ export default function App() {
           </div>
         </footer>
       </main>
+      {showRules && <RulesDialog onClose={() => setShowRules(false)} />}
       {showHistory && <HistoryDialog steps={steps} onClose={() => setShowHistory(false)} />}
       {over && !winClosed && (
         <WinDialog game={game} onNewGame={newGame} onClose={() => setWinClosed(true)} />
