@@ -149,6 +149,7 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.request("/api/move", move, "text/plain")[0], 415)
         self.assertEqual(self.request("/api/move", {**move, "row": 2.0})[0], 400)
         self.assertEqual(self.request("/api/move", {"worker": "purple-1"})[0], 400)
+        self.assertEqual(self.request("/api/move", {**move, "junk": "x" * 2000})[0], 400)
         self.assertEqual(self.request("/api/move", move)[0], 200)
         self.assertEqual(self.request("/api/move", move)[0], 409)
         self.assertEqual(self.request("/api/build", {"row": 1, "col": 1})[0], 200)

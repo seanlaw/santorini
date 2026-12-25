@@ -1,6 +1,7 @@
 """Web server for Santorini. Uses only the Python standard library.
 
 Run `/usr/bin/python3 app.py`, then open http://localhost:8000
+Add `--host 0.0.0.0` to let other devices on the network play.
 """
 
 import argparse
@@ -11,6 +12,7 @@ from threading import Lock
 
 from game import Game, IllegalMove
 
+MAX_BODY = 1000  # bytes; real requests are far smaller
 STATIC = Path(__file__).resolve().parent / "static"
 FILES = {
     "/": ("index.html", "text/html; charset=utf-8"),
@@ -36,6 +38,8 @@ def act(game, path, data):
 
 
 class Handler(BaseHTTPRequestHandler):
+    timeout = 10  # seconds before dropping a connection that went quiet
+
     def do_GET(self):
         if self.path == "/api/state":
             with self.server.lock:
@@ -58,6 +62,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             length = int(self.headers.get("Content-Length", 0))
+            if not 0 <= length <= MAX_BODY:
+                raise ValueError("bad body size")
             data = json.loads(self.rfile.read(length))
             with self.server.lock:
                 act(self.server.game, self.path, data)
@@ -81,8 +87,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
-def make_server(port):
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+def make_server(port, host="127.0.0.1"):
+    server = ThreadingHTTPServer((host, port), Handler)
     server.game = Game()
     server.lock = Lock()
     return server
@@ -91,8 +97,14 @@ def make_server(port):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Run Santorini.")
     parser.add_argument("--port", type=int, default=8000)
-    server = make_server(parser.parse_args().port)
-    print(f"Playing at http://localhost:{server.server_port} (Ctrl+C to stop)", flush=True)
+    parser.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="address to listen on; 0.0.0.0 lets other devices on the network play",
+    )
+    args = parser.parse_args()
+    server = make_server(args.port, args.host)
+    print(f"Listening on {args.host}, port {server.server_port} (Ctrl+C to stop)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

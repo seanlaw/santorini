@@ -16,6 +16,53 @@ Then open http://localhost:8000. Use `--port` to pick another port.
 
 The game is held in memory, so it starts over when the server stops.
 
+## Play on a phone from a Raspberry Pi
+
+The Pi and the phone must be on the same home network. On the Pi:
+
+```bash
+git clone https://github.com/seanlaw/santorini
+```
+
+```bash
+cd santorini
+```
+
+```bash
+python3 app.py --host 0.0.0.0
+```
+
+Then open `http://<name>.local:8000` in Safari on the phone, where `<name>` is
+what `hostname` prints on the Pi (often `raspberrypi`). If that doesn't load,
+use the address from `hostname -I` instead, such as `http://192.168.1.20:8000`.
+
+There is no password, so anyone on the network can play or reset the game.
+Don't forward the port to the internet.
+
+### Start it whenever the Pi starts
+
+Stop the game with Ctrl+C, then run these from the `santorini` folder:
+
+```bash
+sudo tee /etc/systemd/system/santorini.service <<EOF
+[Unit]
+Description=Santorini game
+
+[Service]
+User=$USER
+WorkingDirectory=$PWD
+ExecStart=/usr/bin/python3 app.py --host 0.0.0.0
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+EOF
+```
+
+```bash
+sudo systemctl enable --now santorini
+```
+
 ## Rules
 
 These are the standard two-player rules, without god powers.
