@@ -21,6 +21,7 @@ h1 { margin: 0 0 4px; font-size: 1.5rem; }
 
 #board {
   display: grid;
+  grid-template-columns: repeat(5, 1fr);
   gap: 4px;
   padding: 4px;
   background: #efe2c4;
@@ -151,7 +152,7 @@ dialog button { width: 100%; }
 #win h2 { font-size: 2.6rem; line-height: 1.1; }
 #win p { margin: 8px 0 20px; font-size: 1.05rem; }
 #win button { position: relative; margin-top: 10px; color: #1d3440; font-weight: 600; }
-#win-bust {
+.win-bust {
   width: 130px;
   height: 150px;
   padding: 10px;
@@ -159,7 +160,7 @@ dialog button { width: 100%; }
   background: #ffe9a6;
 }
 
-#win h2, #win p, #win-bust { position: relative; } /* above the confetti */
+#win h2, #win p, .win-bust { position: relative; } /* above the confetti */
 
 #confetti i {
   position: absolute;

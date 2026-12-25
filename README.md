@@ -1,73 +1,11 @@
 # Santorini
 
-The board game Santorini as a small web app, seen from above: a 5x5 board and
-two teams, purple and orange, with two workers each. Two players share one
-screen.
+The board game Santorini as a small web app, built with React: a 5x5 board seen
+from above and two teams, purple and orange, with two workers each. Two players
+share one screen, and the whole game fits an iPhone 17 held upright.
 
-## Run
-
-Needs Python 3.9 or newer and nothing else.
-
-```bash
-/usr/bin/python3 app.py
-```
-
-Then open http://localhost:8000. Use `--port` to pick another port.
-
-The game is held in memory, so it starts over when the server stops.
-
-## Play on a phone from a Raspberry Pi
-
-The Pi and the phone must be on the same home network. On the Pi:
-
-```bash
-git clone https://github.com/seanlaw/santorini
-```
-
-```bash
-cd santorini
-```
-
-```bash
-python3 app.py --host 0.0.0.0
-```
-
-Then open `http://<name>.local:8000` in Safari on the phone, where `<name>` is
-what `hostname` prints on the Pi (often `raspberrypi`). If that doesn't load,
-use the address from `hostname -I` instead, such as `http://192.168.1.20:8000`.
-
-There is no password, so anyone on the network can play or reset the game.
-Don't forward the port to the internet.
-
-### Start it whenever the Pi starts
-
-Stop the game with Ctrl+C, then run these from the `santorini` folder:
-
-```bash
-sudo tee /etc/systemd/system/santorini.service <<EOF
-[Unit]
-Description=Santorini game
-
-[Service]
-User=$USER
-WorkingDirectory=$PWD
-ExecStart=/usr/bin/python3 app.py --host 0.0.0.0
-Restart=on-failure
-
-[Install]
-WantedBy=multi-user.target
-EOF
-```
-
-```bash
-sudo systemctl enable --now santorini
-```
-
-## History and undo
-
-**History** lists every placement, move and build. **Undo** takes back the
-latest one, and you can keep pressing it to rewind to the start, even after a
-win. An undone step can't be redone, and starting a new game clears the history.
+Everything runs in the browser. The current game is saved there too, so closing
+the page doesn't lose it.
 
 ## Rules
 
@@ -84,14 +22,44 @@ These are the standard two-player rules, without god powers.
 You win at once by moving a worker up to level 3. You lose if you can't move
 on your turn. Blocks never run out.
 
-## Test
+**History** lists every placement, move and build. **Undo** takes back the
+latest one, and you can keep pressing it to rewind to the start, even after a
+win. An undone step can't be redone, and starting a new game clears the history.
+
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org) 22.12 or newer.
 
 ```bash
-/usr/bin/python3 -m unittest
+npm install
 ```
+
+```bash
+npm run dev
+```
+
+Then open the address it prints. To open the game on a phone on the same
+network, use `npm run dev -- --host` instead.
+
+`npm test` checks the rules. `npm run build` writes the finished site to
+`dist/`, which any web server can host.
+
+## Deploy to GitHub Pages
+
+`.github/workflows/deploy.yml` tests, builds and publishes the site on every
+push to `main`. To set it up once:
+
+1. Under **Settings > General**, make `main` the default branch.
+2. Under **Settings > Pages**, set **Source** to **GitHub Actions**.
+3. Under **Actions**, choose **Deploy to GitHub Pages** and select
+   **Run workflow**.
+
+The game is then at https://seanlaw.github.io/santorini/.
 
 ## Files
 
-- `game.py`: board, workers and rules
-- `app.py`: web server and JSON API
-- `static/`: the page the browser shows
+- `src/game.js`: the rules, with tests in `src/game.test.js`
+- `src/App.jsx`: the screen
+- `src/Art.jsx`: the drawings of the workers and buildings
+- `src/storage.js`: saves the current game in the browser
+- `src/style.css`: colors and layout
