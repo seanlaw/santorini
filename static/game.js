@@ -49,7 +49,7 @@ function addPart(square, className, text = "") {
   square.append(part);
 }
 
-function draw(message) {
+function draw(warning) {
   const focused = [...board.children].indexOf(document.activeElement);
   const selected = state.workers.find((w) => w.id === selectedId);
   const targets = selected ? selected.moves : state.targets;
@@ -82,7 +82,12 @@ function draw(message) {
   }));
   drawHistory();
   if (focused >= 0) board.children[focused].focus();
-  statusLine.textContent = message ? `${message} ${prompt()}` : prompt();
+  statusLine.textContent = prompt();
+  if (warning) {
+    const text = document.createElement("strong");
+    text.textContent = warning;
+    statusLine.prepend(text, " ");
+  }
 }
 
 // Why the selected worker can't move to an empty square. The server still decides.
@@ -93,7 +98,7 @@ function whyNot(row, col) {
     return "Too far: workers move one square at a time.";
   }
   if (height === DOME) return "That tower has a dome, so it's closed.";
-  return "Too high: workers climb one level at a time.";
+  return `Too high: climb to level ${height - 1} before level ${height}.`;
 }
 
 function clickSquare(row, col, worker, legal) {

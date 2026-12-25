@@ -14,6 +14,8 @@ body {
 main { width: min(92vw, max(240px, 100svh - 245px), 600px); padding: 12px 0; }
 h1 { margin: 0 0 4px; font-size: 1.5rem; }
 
+#status strong { color: #a3200d; }
+
 #board {
   display: grid;
   gap: 4px;
