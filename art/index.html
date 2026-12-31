@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#9cc7dc;display:flex;flex-wrap:wrap}canvas{display:block}</style><p><button id="save">Save the pictures</button></p><pre id="log"></pre>
+<script type="module">
+window.VIEW=[-.06,.05,1.86,0]; // center x, center y, half height, turn
+const vs='#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID%2*4-1,gl_VertexID/2*4-1);gl_Position=vec4(p,0,1);}';
+const c=document.createElement('canvas');const gl=c.getContext('webgl2',{alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:true});
+const log=m=>document.getElementById('log').textContent+=m+'\n';
+const fs=await (await fetch('sculpt.glsl')).text();
+const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))log(gl.getShaderInfoLog(o));return o};
+const P=gl.createProgram();gl.attachShader(P,sh(gl.VERTEX_SHADER,vs));gl.attachShader(P,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS))log(gl.getProgramInfoLog(P));gl.useProgram(P);
+const U=n=>gl.getUniformLocation(P,n);
+// Draws in tiles with several samples per pixel, so the GPU is never tied up for long.
+window.render=async(who,w,h,aa=2,view=window.VIEW)=>{c.width=w;c.height=h;gl.viewport(0,0,w,h);gl.uniform2f(U('res'),w,h);gl.uniform1i(U('who'),who);gl.uniform4f(U('crop'),...view);
+ const sum=new Float32Array(w*h*4),buf=new Uint8Array(w*h*4);gl.enable(gl.SCISSOR_TEST);
+ for(let i=0;i<aa*aa;i++){gl.uniform2f(U('jitter'),(i%aa+.5)/aa-.5,((i/aa|0)+.5)/aa-.5);
+  for(let y=0;y<h;y+=128)for(let x=0;x<w;x+=128){gl.scissor(x,y,128,128);gl.drawArrays(gl.TRIANGLES,0,3);gl.finish();}
+  await new Promise(r=>setTimeout(r));
+  gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buf);for(let k=0;k<buf.length;k+=4){if(buf[k+3]){sum[k]+=buf[k];sum[k+1]+=buf[k+1];sum[k+2]+=buf[k+2];sum[k+3]++;}}}
+ const o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d'),im=x.createImageData(w,h);
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const s=(j*w+i)*4,d=((h-1-j)*w+i)*4,n=sum[s+3];if(n){im.data[d]=sum[s]/n;im.data[d+1]=sum[s+1]/n;im.data[d+2]=sum[s+2]/n;im.data[d+3]=255*n/(aa*aa);}}
+ x.putImageData(im,0,0);return o;};
+const names=['white-1','white-2','blue-1','blue-2'],pictures=[];
+for(const [i] of names.entries()){pictures[i]=await render(i,500,720,4);pictures[i].style.width='250px';document.body.append(pictures[i]);}
+document.getElementById('save').onclick=async()=>{for(const [i,n] of names.entries()){const b=await new Promise(r=>pictures[i].toBlob(r,'image/webp',.9));
+ const a=await fetch('/'+n+'.webp',{method:'POST',body:b});log(n+(a.ok?' saved':' failed'));}};
+</script>

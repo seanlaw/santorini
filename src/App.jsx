@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Board } from "./Board.jsx";
-import { StatueDefinitions } from "./Statues.jsx";
 import {
   DOME,
   WIN_LEVEL,
@@ -12,6 +11,7 @@ import {
   replay,
   teamOf,
 } from "./game.js";
+import { STATUES } from "./statues.js";
 import { loadSteps, saveSteps } from "./storage.js";
 
 const capitalize = (text) => text[0].toUpperCase() + text.slice(1);
@@ -135,9 +135,7 @@ function WinDialog({ game, onNewGame, onClose }) {
       <div id="confetti" aria-hidden="true">
         {confetti.map((style, index) => <i key={index} style={style} />)}
       </div>
-      <svg className={`win-statue ${winner}`} aria-hidden="true">
-        <use href={`#${statue}`} />
-      </svg>
+      <img className="win-statue" src={STATUES[statue]} alt="" />
       <h2 id="win-title">{capitalize(winner)} wins!</h2>
       <p>
         {climber
@@ -202,7 +200,6 @@ export default function App() {
 
   return (
     <>
-      <StatueDefinitions />
       <main>
         <header>
           <h1>Santorini</h1>

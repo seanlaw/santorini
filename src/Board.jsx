@@ -1,4 +1,5 @@
-import { DOME, legalMoves, teamOf, workerAt } from "./game.js";
+import { DOME, legalMoves, workerAt } from "./game.js";
+import { STATUES } from "./statues.js";
 
 // The board is drawn as a flat picture of a tilted scene. A point is
 // [x, y, z]: x runs right from the middle of the board, y runs back from its
@@ -123,19 +124,28 @@ function Dome({ x, y, z }) {
         fill="none" stroke="#0d3f74" strokeOpacity="0.45" strokeWidth="0.05"
       />
       <ellipse cx="-0.42" cy="-0.42" rx="0.2" ry="0.3" transform="rotate(38 -0.42 -0.42)" fill="#fff" opacity="0.55" />
-      <circle cy={-COS - 0.1} r="0.15" fill="url(#gold)" stroke="#7a4d05" strokeWidth="0.03" />
+      <circle cy={-COS - 0.1} r="0.15" fill="#eeb52b" stroke="#7a4d05" strokeWidth="0.03" />
     </g>
   );
 }
 
+// The pictures are 500 x 720, with the middle of the round base at (261, 602).
+const STATUE_WIDTH = 1.15; // in squares
+const STATUE_ANCHOR = [261 / 500, 602 / 720];
+// Roughly the base, body and head, so that only the statue itself can be clicked.
+const STATUE_SHAPE = "M118 590L190 520L175 400L110 330L125 230L190 220L170 110L260 50L355 110L335 230L410 300L345 400L345 520L404 590L390 640L261 664L130 640Z";
+
 function Statue({ worker, x, y, z }) {
-  const [cx, cy] = project([x, y - 0.25, z]);
-  const height = 1.36 * scaleAt(y, z);
-  const width = height * (128 / 226);
+  const [cx, cy] = project([x, y - 0.1, z]);
+  const width = STATUE_WIDTH * scaleAt(y, z);
+  const size = width / 500;
+  const left = cx - width * STATUE_ANCHOR[0];
+  const top = cy - 720 * size * STATUE_ANCHOR[1];
   return (
-    <g className={`statue ${teamOf(worker)}`}>
-      <ellipse cx={cx + width * 0.1} cy={cy - height * 0.04} rx={width * 0.46} ry={height * 0.085} fill="#0005" />
-      <use href={`#${worker}`} x={cx - width / 2} y={cy - height} width={width} height={height} />
+    <g className="statue">
+      <ellipse cx={cx + width * 0.05} cy={cy + width * 0.045} rx={width * 0.31} ry={width * 0.14} fill="#0004" />
+      <image href={STATUES[worker]} x={left} y={top} width={width} height={720 * size} />
+      <path d={STATUE_SHAPE} transform={`translate(${left} ${top}) scale(${size})`} fill="transparent" />
     </g>
   );
 }
@@ -243,10 +253,11 @@ export function Board({ game, targets, chosen, onSquare }) {
           const reach = 0.1 + 0.09 * height;
           const near = y - 0.45;
           const right = x + 0.45;
+          const far = Math.min(right + reach, 2.6); // no shadow on the sea
           return (
             <Shape
               key={key}
-              points={[[x - 0.45, near, 0], [x - 0.35, near - 0.09, 0], [right + reach, near - 0.09, 0], [right + reach, y + 0.3, 0], [right, y + 0.45, 0]]}
+              points={[[x - 0.45, near, 0], [x - 0.35, near - 0.09, 0], [far, near - 0.09, 0], [far, y + 0.3, 0], [right, y + 0.45, 0]]}
               fill="#1d344038"
             />
           );
