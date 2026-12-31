@@ -26,6 +26,13 @@ h1 { margin: 0; font-size: 1.5rem; }
 #board .square:not(.active) { cursor: default; }
 
 .statue image { pointer-events: none; }
+
+/* Whatever hides a worker or a legal square turns see-through. Clicks go past
+   it too, unless its own square can be used. */
+.part { transition: opacity 0.2s; }
+.part.faded { opacity: 0.36; }
+.part.faded:has(.statue) { opacity: 0.45; }
+.square:not(.active) .part.faded { pointer-events: none; }
 .selected .statue image { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #ffd200); }
 .target { fill: #ffffff59; stroke: #1d3440; stroke-width: 4; stroke-linejoin: round; }
 .focus { fill: none; stroke: none; }
