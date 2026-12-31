@@ -1,23 +1,9 @@
+import { useEffect, useRef, useState } from "react";
 import { DOME, legalMoves, workerAt } from "./game.js";
+import { placeDots } from "./dots.js";
+import { COS, DISTANCE, SIN, project, scaleAt } from "./projection.js";
+import { seenFrom } from "./rotate.js";
 import { STATUES } from "./statues.js";
-
-// The board is drawn as a flat picture of a tilted scene. A point is
-// [x, y, z]: x runs right from the middle of the board, y runs back from its
-// front edge, z is the height, and one unit is one square.
-const TILT = (46 * Math.PI) / 180;
-const DISTANCE = 11; // smaller makes the far rows shrink more
-const ZOOM = 832;
-const CENTER_X = 250;
-const CENTER_Y = 292;
-const SIN = Math.sin(TILT);
-const COS = Math.cos(TILT);
-
-const scaleAt = (y, z) => ZOOM / (DISTANCE + (y - 2.5) * COS - z * SIN);
-
-function project([x, y, z]) {
-  const scale = scaleAt(y, z);
-  return [CENTER_X + x * scale, CENTER_Y - ((y - 2.5) * SIN + z * COS) * scale];
-}
 
 const outline = (points) =>
   points.map((point) => project(point).map((n) => n.toFixed(1)).join(",")).join(" ");
@@ -37,6 +23,18 @@ const octagon = (radius) =>
     return [radius * Math.cos(angle), radius * Math.sin(angle), 0];
   });
 const lift = (plan, x, y, z, grow = 1) => plan.map(([px, py]) => [x + px * grow, y + py * grow, z]);
+
+// Turns a point, or a shape around its own middle, by an angle in radians.
+const spin = ([x, y], angle) => [
+  x * Math.cos(angle) - y * Math.sin(angle),
+  x * Math.sin(angle) + y * Math.cos(angle),
+];
+const spinPlan = (plan, angle) => plan.map((point) => spin(point, angle));
+// Turns a point on the board around the middle of the board.
+function onBoard([x, y], angle) {
+  const [turnedX, turnedY] = spin([x, y - 2.5], angle);
+  return [turnedX, turnedY + 2.5];
+}
 
 // The three storeys. An opening is [middle, width, bottom, top] as parts of a wall.
 const LEVELS = [
@@ -58,7 +56,6 @@ function wallsOf(plan, x, y, z, height) {
     if (nx * (CAMERA[0] - x - ax) + ny * (CAMERA[1] - y - ay) <= 0) return [];
     return [{
       key: i,
-      isFront: ny < -0.9,
       color: `hsl(212 ${22 + 8 * nx}% ${86 - 11 * nx + 1.5 * ny}%)`,
       at: (u, v) => [x + ax + (bx - ax) * u, y + ay + (by - ay) * u, z + height * v],
     }];
@@ -84,17 +81,18 @@ function Arch({ at, opening: [middle, width, bottom, top] }) {
 
 const STAIRS = [[0.5, 0], [0.96, 0], [0.96, 0.72], [0.86, 0.72], [0.86, 0.58], [0.77, 0.58], [0.77, 0.44], [0.68, 0.44], [0.68, 0.3], [0.59, 0.3], [0.59, 0.15], [0.5, 0.15]];
 
-function Level({ x, y, z, level }) {
-  const { plan, height, front, side, stairs } = level;
+function Level({ x, y, z, level, angle }) {
+  const { height, front, side, stairs } = level;
+  const plan = spinPlan(level.plan, angle);
   const top = z + height;
   const lip = 0.045;
   return (
     <>
-      {wallsOf(plan, x, y, z, height).map(({ key, isFront, color, at }) => (
+      {wallsOf(plan, x, y, z, height).map(({ key, color, at }) => (
         <g key={key}>
           <Shape points={[at(0, 0), at(1, 0), at(1, 1), at(0, 1)]} fill={color} stroke={color} />
-          {(isFront ? front : side).map((opening, i) => <Arch key={i} at={at} opening={opening} />)}
-          {isFront && stairs && (
+          {(key === 0 ? front : side).map((opening, i) => <Arch key={i} at={at} opening={opening} />)}
+          {key === 0 && stairs && (
             <>
               <Shape points={STAIRS.map(([u, v]) => at(u - 0.025, v + 0.05))} fill="#fff" />
               <Shape points={STAIRS.map(([u, v]) => at(u, v))} fill="#c3cedb" />
@@ -162,14 +160,15 @@ const coast = (reach) =>
 const COAST = coast(0.12);
 const SHORE = coast(0.24);
 
-function Island() {
-  const at = (points, z) => points.map(([x, y]) => [x, y, z]);
+function Island({ angle }) {
+  const at = (points, z) => points.map((point) => [...onBoard(point, angle), z]);
+  const edge = at(COAST, 0);
   return (
     <g aria-hidden="true">
       <Shape points={at(SHORE, -0.66)} fill="#eaf8fc" stroke="#eaf8fc" strokeWidth="9" strokeLinejoin="round" opacity="0.75" />
       <Shape points={at(SHORE, -0.62)} fill="#ecdcb4" />
-      {COAST.map(([ax, ay], i) => {
-        const [bx, by] = COAST[(i + 1) % COAST.length];
+      {edge.map(([ax, ay], i) => {
+        const [bx, by] = edge[(i + 1) % edge.length];
         if (ay > 2.5) return null; // the far side is hidden
         const slope = (by - ay) / Math.hypot(bx - ax, by - ay);
         const color = `hsl(${14 + 3 * (i % 3)} 34% ${35 - 16 * slope + 3 * (i % 2)}%)`;
@@ -184,9 +183,9 @@ function Island() {
 }
 
 // The low white walls between squares, and the taller one around the board.
-function GridWalls() {
-  const bar = (x1, x2, y1, y2, height) => {
-    const plan = [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
+function GridWalls({ angle }) {
+  const bar = ([x1, x2, y1, y2], height) => {
+    const plan = [[x1, y1], [x2, y1], [x2, y2], [x1, y2]].map((point) => onBoard(point, angle));
     return (
       <g key={`${x1} ${y1}`}>
         {wallsOf(plan, 0, 0, 0, height).map(({ key, color, at }) => (
@@ -196,29 +195,92 @@ function GridWalls() {
       </g>
     );
   };
-  const inner = [4, 3, 2, 1];
+  const inner = [4, 3, 2, 1].flatMap((n) => [
+    [-2.5, 2.5, n - 0.03, n + 0.03],
+    [n - 2.53, n - 2.47, 0, 5],
+  ]);
+  const outer = [[-2.59, 2.59, 5, 5.09], [-2.59, -2.5, 0, 5], [2.5, 2.59, 0, 5], [-2.59, 2.59, -0.09, 0]]
+    .map((sides) => ({ sides, y: onBoard([(sides[0] + sides[1]) / 2, (sides[2] + sides[3]) / 2], angle)[1] }))
+    .sort((a, b) => b.y - a.y);
   return (
     <g aria-hidden="true">
-      {bar(-2.59, 2.59, 5, 5.09, 0.09)}
-      {inner.map((y) => bar(-2.5, 2.5, y - 0.03, y + 0.03, 0.045))}
-      {inner.map((n) => bar(n - 2.53, n - 2.47, 0, 5, 0.045))}
-      {bar(-2.59, -2.5, 0, 5, 0.09)}
-      {bar(2.5, 2.59, 0, 5, 0.09)}
-      {bar(-2.59, 2.59, -0.09, 0, 0.09)}
+      {outer.filter(({ y }) => y > 2.6).map(({ sides }) => bar(sides, 0.09))}
+      {inner.map((sides) => bar(sides, 0.045))}
+      {outer.filter(({ y }) => y <= 2.6).map(({ sides }) => bar(sides, 0.09))}
     </g>
   );
 }
 
-export function Board({ game, targets, chosen, onSquare }) {
+// The shadow a building throws to the right, kept on the island.
+function Shadow({ x, y, height, angle }) {
+  const base = spinPlan(LEVELS[0].plan, angle);
+  const reach = 0.13 + 0.09 * height;
+  const points = [...lift(base, x, y, 0), ...lift(base, x + reach, y - 0.1, 0)].map(([px, py]) => [
+    Math.min(px, 2.6),
+    py,
+  ]);
+  return <Shape points={hull(points).map(([px, py]) => [px, py, 0])} fill="#1d344038" />;
+}
+
+// The outline around a set of points.
+function hull(points) {
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = (list) => {
+    const line = [];
+    for (const [x, y] of list) {
+      while (line.length > 1) {
+        const [[ax, ay], [bx, by]] = line.slice(-2);
+        if ((bx - ax) * (y - ay) - (by - ay) * (x - ax) > 0) break;
+        line.pop();
+      }
+      line.push([x, y]);
+    }
+    return line.slice(0, -1);
+  };
+  return [...half(sorted), ...half(sorted.reverse())];
+}
+
+const TURN_TIME = 550; // milliseconds
+
+// The number of quarter turns shown right now, catching up smoothly with `turns`.
+function useTurning(turns) {
+  const [shown, setShown] = useState(turns);
+  const current = useRef(turns);
+  useEffect(() => {
+    const from = current.current;
+    if (from === turns) return undefined;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const start = performance.now();
+    let frame;
+    function step(now) {
+      const t = still ? 1 : Math.min(Math.max((now - start) / TURN_TIME, 0), 1);
+      const eased = t * t * (3 - 2 * t);
+      current.current = t === 1 ? turns : from + (turns - from) * eased;
+      setShown(current.current);
+      if (t < 1) frame = requestAnimationFrame(step);
+    }
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [turns]);
+  return shown;
+}
+
+// `turns` counts the quarter turns to the right that the board has made.
+export function Board({ game, targets, chosen, turns, onSquare }) {
+  const shown = useTurning(turns);
+  const angle = (-shown * Math.PI) / 2;
+  // A half-turned board is wider, so it steps back to stay in the picture.
+  const zoom = 1 - 0.24 * Math.abs(Math.sin(2 * angle));
   const squares = game.heights
     .flatMap((line, row) =>
       line.map((height, col) => {
         const worker = workerAt(game, row, col);
         const legal = targets.some(([r, c]) => r === row && c === col);
+        const [x, y] = onBoard([col - 2, 4.5 - row], angle);
         return {
           key: `${row}-${col}`,
-          x: col - 2,
-          y: 4.5 - row,
+          x,
+          y,
           roof: roofOf(Math.min(height, LEVELS.length)),
           row, col, height, worker, legal,
           active: legal || (worker && legalMoves(game, worker).length > 0),
@@ -226,7 +288,11 @@ export function Board({ game, targets, chosen, onSquare }) {
           click: () => onSquare(row, col, worker, legal),
         };
       }),
-    );
+    )
+    .sort((a, b) => Math.round((b.y - a.y) * 100) || a.x - b.x);
+
+  const dots = placeDots(squares);
+  const tile = (x, y, half, z) => lift(spinPlan(box(half), angle), x, y, z);
 
   // Squares run from the back row to the front, so nearer things cover farther ones.
   return (
@@ -238,34 +304,26 @@ export function Board({ game, targets, chosen, onSquare }) {
           <stop offset="1" stopColor="#0b3a6e" />
         </radialGradient>
       </defs>
-      <Island />
+      <g transform={`translate(250 292) scale(${zoom}) translate(-250 -292)`}>
+      <Island angle={angle} />
       {squares.map(({ key, x, y, row, col, selected, height }) => (
         <g key={key} aria-hidden="true">
           <Shape
-            points={flat(x, y, 0.5, 0)}
+            points={tile(x, y, 0.5, 0)}
             fill={selected && !height ? "#ffe27a" : (row + col) % 2 ? "#7cc067" : "#93cf79"}
           />
         </g>
       ))}
-      <GridWalls />
+      <GridWalls angle={angle} />
       <g aria-hidden="true">
-        {squares.filter(({ height }) => height > 0).map(({ key, x, y, height }) => {
-          const reach = 0.1 + 0.09 * height;
-          const near = y - 0.45;
-          const right = x + 0.45;
-          const far = Math.min(right + reach, 2.6); // no shadow on the sea
-          return (
-            <Shape
-              key={key}
-              points={[[x - 0.45, near, 0], [x - 0.35, near - 0.09, 0], [far, near - 0.09, 0], [far, y + 0.3, 0], [right, y + 0.45, 0]]}
-              fill="#1d344038"
-            />
-          );
-        })}
+        {squares.filter(({ height }) => height > 0).map(({ key, x, y, height }) => (
+          <Shadow key={key} x={x} y={y} height={height} angle={angle} />
+        ))}
       </g>
       {squares.map(({ key, x, y, row, col, height, roof, worker, legal, active, selected, click }) => {
+        const [seenRow, seenCol] = seenFrom(turns, row, col);
         const label = [
-          `Row ${row + 1}, column ${col + 1}`,
+          `Row ${seenRow + 1}, column ${seenCol + 1}`,
           height === DOME ? "domed" : `level ${height}`,
           worker && worker.replace("-", " worker "),
           legal && "available",
@@ -285,27 +343,25 @@ export function Board({ game, targets, chosen, onSquare }) {
               if (!event.repeat) click();
             }}
           >
-            <Shape points={flat(x, y, 0.5, 0)} fill="transparent" />
+            <Shape points={tile(x, y, 0.5, 0)} fill="transparent" />
             {LEVELS.slice(0, height).map((level, i) => (
-              <Level key={i} x={x} y={y} z={roofOf(i)} level={level} />
+              <Level key={i} x={x} y={y} z={roofOf(i)} level={level} angle={angle} />
             ))}
-            {selected && height > 0 && <Shape points={flat(x, y, half, roof)} fill="#ffe27a" />}
+            {selected && height > 0 && <Shape points={tile(x, y, half, roof)} fill="#ffe27a" />}
             {height === DOME && <Dome x={x} y={y} z={roof} />}
-            {legal && <Shape className="target" points={flat(x, y, half * 0.93, roof)} />}
-            <Shape className="focus" points={flat(x, y, half, roof)} />
+            {legal && <Shape className="target" points={tile(x, y, half * 0.93, roof)} />}
+            <Shape className="focus" points={tile(x, y, half, roof)} />
             {worker && <Statue worker={worker} x={x} y={y} z={roof} />}
           </g>
         );
       })}
       {/* Numbers and dots go last, so a tower in front never hides them. */}
       <g aria-hidden="true">
-        {squares.map(({ key, x, y, row, col, height, roof, legal, click }) => {
+        {squares.map((square) => {
+          const { key, x, y, height, roof, legal, click } = square;
           // The far left corner of a roof stays in view behind most towers.
           const corner = height ? LEVELS[Math.min(height, LEVELS.length) - 1].half * 0.8 : 0;
           const [numberX, numberY] = project([x - corner, y + corner, roof]);
-          // Beside the head of a worker standing just in front, not on its face.
-          const aside = workerAt(game, row + 1, col) ? 0.32 : 0;
-          const [dotX, dotY] = project([x + aside, y, roof]);
           return (
             <g key={key}>
               {height > 0 && height < DOME && (
@@ -315,14 +371,15 @@ export function Board({ game, targets, chosen, onSquare }) {
                 </g>
               )}
               {legal && (
-                <g className="dot" onClick={click}>
-                  <circle cx={dotX} cy={dotY} r="20" fill="transparent" />
-                  <circle cx={dotX} cy={dotY} r="9" />
+                <g className="dot" onClick={click} transform={`translate(${dots.get(key).join(" ")})`}>
+                  <circle r="20" fill="transparent" />
+                  <circle r="9" />
                 </g>
               )}
             </g>
           );
         })}
+      </g>
       </g>
     </svg>
   );

@@ -25,6 +25,8 @@ on your turn. Blocks never run out.
 
 **Rules** opens a short reminder of these rules during play.
 
+**Rotate** turns the board a quarter turn, to see behind tall buildings.
+
 **History** lists every placement, move and build. **Undo** takes back the
 latest one, and you can keep pressing it to rewind to the start, even after a
 win. An undone step can't be redone, and starting a new game clears the history.

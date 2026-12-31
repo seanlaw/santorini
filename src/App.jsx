@@ -11,6 +11,7 @@ import {
   replay,
   teamOf,
 } from "./game.js";
+import { seenFrom } from "./rotate.js";
 import { STATUES } from "./statues.js";
 import { loadSteps, saveSteps } from "./storage.js";
 
@@ -36,12 +37,12 @@ function whyNot(game, worker, row, col) {
   return `Too high: climb to level ${height - 1} before level ${height}.`;
 }
 
-// The two workers of a team look alike, so a move says where it started.
-function describeSteps(steps) {
+// Squares are named as they appear from the side the board is seen from now.
+function describeSteps(steps, turns) {
   const lastSeen = {};
   return steps.map(({ action, worker, row, col }) => {
     const team = capitalize(teamOf(worker));
-    const square = squareName(row, col);
+    const square = squareName(...seenFrom(turns, row, col));
     if (action === "build") return `${team} built on ${square}`;
     const from = lastSeen[worker];
     lastSeen[worker] = square;
@@ -64,13 +65,13 @@ function Dialog({ children, ...props }) {
   );
 }
 
-function HistoryDialog({ steps, onClose }) {
+function HistoryDialog({ steps, turns, onClose }) {
   return (
     <Dialog id="history" aria-labelledby="history-title" onClose={onClose}>
       <h2 id="history-title">History</h2>
       <p>Latest first. Undo takes back one step at a time.</p>
       <ol id="steps" reversed tabIndex={0} aria-label="Steps">
-        {describeSteps(steps)
+        {describeSteps(steps, turns)
           .map((text, index) => <li key={index}>{text}</li>)
           .reverse()}
       </ol>
@@ -154,6 +155,7 @@ export default function App() {
   const [steps, setSteps] = useState(loadSteps);
   const [selected, setSelected] = useState(null);
   const [warning, setWarning] = useState("");
+  const [turns, setTurns] = useState(0); // quarter turns of the board
   const [showHistory, setShowHistory] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const [winClosed, setWinClosed] = useState(false);
@@ -203,6 +205,9 @@ export default function App() {
       <main>
         <header>
           <h1>Santorini</h1>
+          <button type="button" onClick={() => setTurns(turns + 1)}>
+            <span aria-hidden="true">↻</span> Rotate
+          </button>
           <button type="button" onClick={() => setShowRules(true)}>Rules</button>
         </header>
         <p id="status" role="status" className={over ? `won ${game.winner}` : undefined}>
@@ -213,6 +218,7 @@ export default function App() {
           game={game}
           targets={targets}
           chosen={selected ?? game.moved}
+          turns={turns}
           onSquare={clickSquare}
         />
         <footer>
@@ -229,7 +235,7 @@ export default function App() {
         </footer>
       </main>
       {showRules && <RulesDialog onClose={() => setShowRules(false)} />}
-      {showHistory && <HistoryDialog steps={steps} onClose={() => setShowHistory(false)} />}
+      {showHistory && <HistoryDialog steps={steps} turns={turns} onClose={() => setShowHistory(false)} />}
       {over && !winClosed && (
         <WinDialog game={game} onNewGame={newGame} onClose={() => setWinClosed(true)} />
       )}
