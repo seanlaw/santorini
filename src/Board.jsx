@@ -1,14 +1,52 @@
 import { DOME, legalMoves, workerAt } from "./game.js";
 import { STATUES } from "./statues.js";
-import {
-  CAMERA, COS, DOME_RADIUS, LEVELS, SIN, STATUE, STATUE_OUTLINE,
-  findBlockers, flat, lift, project, roofOf, scaleAt, squaresOf, statueAt,
-} from "./view.js";
+
+// The board is drawn as a flat picture of a tilted scene. A point is
+// [x, y, z]: x runs right from the middle of the board, y runs back from its
+// front edge, z is the height, and one unit is one square.
+const TILT = (46 * Math.PI) / 180;
+const DISTANCE = 11; // smaller makes the far rows shrink more
+const ZOOM = 832;
+const CENTER_X = 250;
+const CENTER_Y = 292;
+const SIN = Math.sin(TILT);
+const COS = Math.cos(TILT);
+
+const scaleAt = (y, z) => ZOOM / (DISTANCE + (y - 2.5) * COS - z * SIN);
+
+function project([x, y, z]) {
+  const scale = scaleAt(y, z);
+  return [CENTER_X + x * scale, CENTER_Y - ((y - 2.5) * SIN + z * COS) * scale];
+}
 
 const outline = (points) =>
   points.map((point) => project(point).map((n) => n.toFixed(1)).join(",")).join(" ");
 
 const Shape = ({ points, ...props }) => <polygon points={outline(points)} {...props} />;
+
+const flat = (x, y, half, z) => [
+  [x - half, y - half, z],
+  [x + half, y - half, z],
+  [x + half, y + half, z],
+  [x - half, y + half, z],
+];
+const box = (half) => flat(0, 0, half, 0);
+const octagon = (radius) =>
+  Array.from({ length: 8 }, (_, i) => {
+    const angle = ((i + 0.5) * Math.PI) / 4;
+    return [radius * Math.cos(angle), radius * Math.sin(angle), 0];
+  });
+const lift = (plan, x, y, z, grow = 1) => plan.map(([px, py]) => [x + px * grow, y + py * grow, z]);
+
+// The three storeys. An opening is [middle, width, bottom, top] as parts of a wall.
+const LEVELS = [
+  { plan: box(0.42), half: 0.42, height: 0.36, front: [[0.27, 0.26, 0, 0.62]], side: [[0.3, 0.16, 0.25, 0.62], [0.7, 0.16, 0.25, 0.62]], stairs: true },
+  { plan: box(0.36), half: 0.36, height: 0.35, front: [[0.28, 0.17, 0.25, 0.68], [0.72, 0.17, 0.25, 0.68]], side: [[0.5, 0.2, 0.25, 0.68]] },
+  { plan: octagon(0.32), half: 0.27, height: 0.33, front: [[0.5, 0.46, 0.08, 0.74]], side: [[0.5, 0.46, 0.08, 0.74]] },
+];
+const roofOf = (level) => LEVELS.slice(0, level).reduce((sum, { height }) => sum + height, 0);
+
+const CAMERA = [0, 2.5 - DISTANCE * COS, DISTANCE * SIN];
 
 // The walls of a block that face the viewer, lit from the left. at(u, v) turns a
 // place on a wall (0 to 1 each way) into a point.
@@ -76,7 +114,7 @@ function Level({ x, y, z, level }) {
 
 function Dome({ x, y, z }) {
   const [cx, cy] = project([x, y, z]);
-  const r = DOME_RADIUS * scaleAt(y, z);
+  const r = 0.265 * scaleAt(y, z);
   return (
     <g transform={`translate(${cx} ${cy}) scale(${r})`}>
       <ellipse rx="1.06" ry={1.06 * SIN} cy="0.05" fill="#c3d2de" />
@@ -91,15 +129,23 @@ function Dome({ x, y, z }) {
   );
 }
 
+// The pictures are 500 x 720, with the middle of the round base at (261, 602).
+const STATUE_WIDTH = 1.15; // in squares
+const STATUE_ANCHOR = [261 / 500, 602 / 720];
+// Roughly the base, body and head, so that only the statue itself can be clicked.
+const STATUE_SHAPE = "M118 590L190 520L175 400L110 330L125 230L190 220L170 110L260 50L355 110L335 230L410 300L345 400L345 520L404 590L390 640L261 664L130 640Z";
+
 function Statue({ worker, x, y, z }) {
-  const { cx, cy, size, left, top } = statueAt(x, y, z);
-  const width = STATUE.width * size;
+  const [cx, cy] = project([x, y - 0.1, z]);
+  const width = STATUE_WIDTH * scaleAt(y, z);
+  const size = width / 500;
+  const left = cx - width * STATUE_ANCHOR[0];
+  const top = cy - 720 * size * STATUE_ANCHOR[1];
   return (
     <g className="statue">
       <ellipse cx={cx + width * 0.05} cy={cy + width * 0.045} rx={width * 0.31} ry={width * 0.14} fill="#0004" />
-      <image href={STATUES[worker]} x={left} y={top} width={width} height={STATUE.height * size} />
-      {/* Only the statue itself can be clicked, not the empty part of its picture. */}
-      <polygon points={STATUE_OUTLINE.join(" ")} transform={`translate(${left} ${top}) scale(${size})`} fill="transparent" />
+      <image href={STATUES[worker]} x={left} y={top} width={width} height={720 * size} />
+      <path d={STATUE_SHAPE} transform={`translate(${left} ${top}) scale(${size})`} fill="transparent" />
     </g>
   );
 }
@@ -163,23 +209,24 @@ function GridWalls() {
   );
 }
 
-// Something that turns see-through while it hides a worker or a legal square.
-const Fading = ({ faded, children }) => (
-  <g className={faded ? "part faded" : "part"}>{children}</g>
-);
-
 export function Board({ game, targets, chosen, onSquare }) {
-  const placed = squaresOf(game, targets);
-  const blockers = findBlockers(placed);
-  const squares = placed.map((square) => {
-    const { row, col, worker, legal } = square;
-    return {
-      ...square,
-      active: legal || (worker && legalMoves(game, worker).length > 0),
-      selected: worker && worker === chosen,
-      click: () => onSquare(row, col, worker, legal),
-    };
-  });
+  const squares = game.heights
+    .flatMap((line, row) =>
+      line.map((height, col) => {
+        const worker = workerAt(game, row, col);
+        const legal = targets.some(([r, c]) => r === row && c === col);
+        return {
+          key: `${row}-${col}`,
+          x: col - 2,
+          y: 4.5 - row,
+          roof: roofOf(Math.min(height, LEVELS.length)),
+          row, col, height, worker, legal,
+          active: legal || (worker && legalMoves(game, worker).length > 0),
+          selected: worker && worker === chosen,
+          click: () => onSquare(row, col, worker, legal),
+        };
+      }),
+    );
 
   // Squares run from the back row to the front, so nearer things cover farther ones.
   return (
@@ -216,13 +263,14 @@ export function Board({ game, targets, chosen, onSquare }) {
           );
         })}
       </g>
-      {squares.map(({ key, x, y, row, col, height, roof, half, worker, legal, active, selected, click }) => {
+      {squares.map(({ key, x, y, row, col, height, roof, worker, legal, active, selected, click }) => {
         const label = [
           `Row ${row + 1}, column ${col + 1}`,
           height === DOME ? "domed" : `level ${height}`,
           worker && worker.replace("-", " worker "),
           legal && "available",
         ];
+        const half = height ? LEVELS[Math.min(height, LEVELS.length) - 1].half : 0.46;
         return (
           <g
             key={key}
@@ -239,36 +287,22 @@ export function Board({ game, targets, chosen, onSquare }) {
           >
             <Shape points={flat(x, y, 0.5, 0)} fill="transparent" />
             {LEVELS.slice(0, height).map((level, i) => (
-              <Fading key={i} faded={blockers.has(`${key}-level-${i + 1}`)}>
-                <Level x={x} y={y} z={roofOf(i)} level={level} />
-              </Fading>
+              <Level key={i} x={x} y={y} z={roofOf(i)} level={level} />
             ))}
             {selected && height > 0 && <Shape points={flat(x, y, half, roof)} fill="#ffe27a" />}
-            {height === DOME && (
-              <Fading faded={blockers.has(`${key}-dome`)}>
-                <Dome x={x} y={y} z={roof} />
-              </Fading>
-            )}
+            {height === DOME && <Dome x={x} y={y} z={roof} />}
             {legal && <Shape className="target" points={flat(x, y, half * 0.93, roof)} />}
             <Shape className="focus" points={flat(x, y, half, roof)} />
-            {worker && (
-              <Fading faded={blockers.has(`${key}-worker`)}>
-                <Statue worker={worker} x={x} y={y} z={roof} />
-              </Fading>
-            )}
+            {worker && <Statue worker={worker} x={x} y={y} z={roof} />}
           </g>
         );
       })}
       {/* Numbers and dots go last, so a tower in front never hides them. */}
       <g aria-hidden="true">
-        {squares.map(({ key, x, y, row, col, height, roof, half, legal, click }) => {
-          // The far left corner of a roof stays in view behind most towers. On a
-          // see-through roof it would seem to belong to the square behind, so
-          // the number moves down to the front wall.
-          const faded = blockers.has(`${key}-level-${height}`);
-          const [numberX, numberY] = project(
-            faded ? [x - half * 0.8, y - half, roof * 0.7] : [x - half * 0.8, y + half * 0.8, roof],
-          );
+        {squares.map(({ key, x, y, row, col, height, roof, legal, click }) => {
+          // The far left corner of a roof stays in view behind most towers.
+          const corner = height ? LEVELS[Math.min(height, LEVELS.length) - 1].half * 0.8 : 0;
+          const [numberX, numberY] = project([x - corner, y + corner, roof]);
           // Beside the head of a worker standing just in front, not on its face.
           const aside = workerAt(game, row + 1, col) ? 0.32 : 0;
           const [dotX, dotY] = project([x + aside, y, roof]);
