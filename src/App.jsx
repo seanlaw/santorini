@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Art, ArtDefinitions } from "./Art.jsx";
+import { Board } from "./Board.jsx";
+import { StatueDefinitions } from "./Statues.jsx";
 import {
   DOME,
   WIN_LEVEL,
@@ -10,7 +11,6 @@ import {
   nextWorker,
   replay,
   teamOf,
-  workerAt,
 } from "./game.js";
 import { loadSteps, saveSteps } from "./storage.js";
 
@@ -49,36 +49,6 @@ function describeSteps(steps) {
       ? `${team} placed on ${square}`
       : `${team} moved from ${from} to ${square}`;
   });
-}
-
-function Square({ row, col, height, worker, legal, active, selected, onClick }) {
-  const label = [
-    capitalize(squareName(row, col)),
-    height === DOME ? "domed" : `level ${height}`,
-    worker && worker.replace("-", " worker "),
-    legal && "available",
-  ];
-  const classes = [
-    "square",
-    (row + col) % 2 === 1 && "dark",
-    legal && "legal",
-    active && "active",
-    selected && "selected",
-  ];
-  return (
-    <button
-      type="button"
-      className={classes.filter(Boolean).join(" ")}
-      aria-label={label.filter(Boolean).join(", ")}
-      onClick={onClick}
-    >
-      {["level-1", "level-2", "level-3", "dome"].slice(0, height).map((part) => (
-        <Art key={part} name={part} />
-      ))}
-      {height > 0 && height < DOME && <span className="height">{height}</span>}
-      {worker && <Art name={teamOf(worker)} className={`worker on-${height}`} />}
-    </button>
-  );
 }
 
 // Opens as soon as it is rendered. Stop rendering it when onClose is called.
@@ -120,7 +90,7 @@ function RulesDialog({ onClose }) {
       </p>
       <ol>
         <li>
-          <strong>Place.</strong> Purple puts two workers on the board, then orange does.
+          <strong>Place.</strong> White puts two workers on the board, then blue does.
         </li>
         <li>
           <strong>Move.</strong> On your turn, move one of your workers one square in any
@@ -143,7 +113,7 @@ function RulesDialog({ onClose }) {
   );
 }
 
-const CONFETTI = ["#f0c33c", "#ffffff", "#6aaee3", "#f08a3c", "#c9a2e0"];
+const CONFETTI = ["#f0c33c", "#6aaee3", "#1f74d4", "#79bd62", "#e4573d"];
 
 function WinDialog({ game, onNewGame, onClose }) {
   const [confetti] = useState(() =>
@@ -155,19 +125,22 @@ function WinDialog({ game, onNewGame, onClose }) {
   );
   const { winner } = game;
   const loser = teamOf(WORKERS.find((worker) => teamOf(worker) !== winner));
-  const climbed = WORKERS.some((worker) => {
+  const climber = WORKERS.find((worker) => {
     const [row, col] = game.positions[worker];
     return teamOf(worker) === winner && game.heights[row][col] === WIN_LEVEL;
   });
+  const statue = climber ?? WORKERS.find((worker) => teamOf(worker) === winner);
   return (
     <Dialog id="win" className={winner} aria-labelledby="win-title" onClose={onClose}>
       <div id="confetti" aria-hidden="true">
         {confetti.map((style, index) => <i key={index} style={style} />)}
       </div>
-      <Art name={winner} className="win-bust" />
+      <svg className={`win-statue ${winner}`} aria-hidden="true">
+        <use href={`#${statue}`} />
+      </svg>
       <h2 id="win-title">{capitalize(winner)} wins!</h2>
       <p>
-        {climbed
+        {climber
           ? `${capitalize(winner)} climbed to the third level.`
           : `${capitalize(loser)} has no move left.`}
       </p>
@@ -229,7 +202,7 @@ export default function App() {
 
   return (
     <>
-      <ArtDefinitions />
+      <StatueDefinitions />
       <main>
         <header>
           <h1>Santorini</h1>
@@ -239,27 +212,12 @@ export default function App() {
           {warning && <strong>{warning} </strong>}
           {prompt(game, selected)}
         </p>
-        <div id="board" role="group" aria-label="Game board">
-          {game.heights.flatMap((line, row) =>
-            line.map((height, col) => {
-              const worker = workerAt(game, row, col);
-              const legal = targets.some(([r, c]) => r === row && c === col);
-              return (
-                <Square
-                  key={`${row}-${col}`}
-                  row={row}
-                  col={col}
-                  height={height}
-                  worker={worker}
-                  legal={legal}
-                  active={legal || (worker && legalMoves(game, worker).length > 0)}
-                  selected={worker && worker === (selected ?? game.moved)}
-                  onClick={() => clickSquare(row, col, worker, legal)}
-                />
-              );
-            }),
-          )}
-        </div>
+        <Board
+          game={game}
+          targets={targets}
+          chosen={selected ?? game.moved}
+          onSquare={clickSquare}
+        />
         <footer>
           <p>Numbers show how many levels a building has. A blue dome closes it.</p>
           <div className="buttons">

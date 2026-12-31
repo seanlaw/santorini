@@ -5,7 +5,7 @@ body {
   min-height: 100svh; /* the space left while Safari's bars are showing */
   display: grid;
   place-items: center;
-  background: linear-gradient(#e2f1f7, #a9d5e6) fixed;
+  background: linear-gradient(#e2f3fa, #8fd0ea 60%, #6cbfe2) fixed;
   color: #1d3440;
   font-family: system-ui, sans-serif;
 }
@@ -17,91 +17,32 @@ h1 { margin: 0; font-size: 1.5rem; }
 
 #status strong { color: #a3200d; }
 #status.won { font-size: 1.4rem; font-weight: 800; line-height: 1.1; }
-#status.won.purple { color: #6b2d8f; }
-#status.won.orange { color: #993a0a; }
+#status.won.white { color: #1d3440; }
+#status.won.blue { color: #0f4c96; }
 
-#board {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 4px;
-  padding: 4px;
-  background: #efe2c4;
-  border-radius: 8px;
-  box-shadow: 0 0 0 3px #b99f6b, 0 6px 14px #0b3a5059;
-}
+/* The sea around the island may reach past the page margin. */
+#board { display: block; width: 108%; margin-left: -4%; touch-action: manipulation; }
+#board .square, #board .dot { cursor: pointer; outline: none; }
+#board .square:not(.active) { cursor: default; }
 
-.square {
-  position: relative;
-  aspect-ratio: 1;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: #b9cf9f;
-  color: inherit;
-  font: inherit;
-  touch-action: manipulation; /* no zoom on a quick double tap */
-}
-.square.dark { background: #abc48f; }
-.square.active { cursor: pointer; }
-.square:focus-visible { outline: 3px solid #1d3440; outline-offset: 1px; z-index: 1; }
+/* The team color, used by the cloth and plinth of its statues. */
+.white { color: #ffffff; --key: #1d3440; }
+.blue { color: #1f74d4; --key: #ffffff; }
 
-/* Every building part is drawn on the same 100 x 100 square, so they stack. */
-.art, .worker { position: absolute; pointer-events: none; }
-.art { inset: 0; width: 100%; height: 100%; }
+.carve { fill: none; stroke: #8f8b98; stroke-width: 1.3; stroke-linecap: round; }
+.carve.deep { stroke: #77737f; stroke-width: 1.8; }
+.fold { fill: none; stroke: #0005; stroke-width: 2; stroke-linecap: round; }
+.key { fill: none; stroke: var(--key); stroke-width: 4; stroke-dasharray: 5 3; }
+.shine { fill: none; stroke: #fff8; stroke-width: 2; stroke-linecap: round; }
 
-.height {
-  position: absolute;
-  top: 3%;
-  left: 3%;
-  z-index: 2;
-  min-width: 1.5em;
-  padding: 0.2em 0;
-  border-radius: 1em;
-  background: #1d3440;
-  color: #fff;
-  font-size: clamp(0.65rem, 2.4vw, 0.85rem);
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-/* A worker stands on the roof of its building, so it rises with each level. */
-.worker {
-  left: 22%;
-  width: 56%;
-  height: 65%;
-  bottom: 15%;
-  z-index: 1;
-  filter: drop-shadow(0 2px 2px #0007);
-}
-.worker.on-1 { bottom: 26%; }
-.worker.on-2 { bottom: 41%; }
-.worker.on-3 { bottom: 53%; }
-.selected .worker {
-  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #ffd200);
-}
-.square.selected { background: #ffe27a; }
-
-.square.legal::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border: 4px solid #1d3440;
-  border-radius: 4px;
-}
-.square.legal::after {
-  content: "";
-  position: absolute;
-  inset: 39%;
-  z-index: 2;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: #1d3440;
-}
-@media (hover: hover) {
-  .square.legal:hover::after { inset: 34%; }
-}
+.selected .statue { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #ffd200); }
+.target { fill: #ffffff59; stroke: #1d3440; stroke-width: 4; stroke-linejoin: round; }
+.focus { fill: none; stroke: none; }
+.square:focus-visible .focus { stroke: #d6202f; stroke-width: 4; }
+.dot circle:last-child { fill: #ffc928; stroke: #1d3440; stroke-width: 3; }
+.height { pointer-events: none; }
+.height circle { fill: #1d3440; stroke: #fff; stroke-width: 1.5; }
+.height text { fill: #fff; font-size: 14px; font-weight: 700; text-anchor: middle; }
 
 footer { margin-top: 12px; }
 .buttons { display: flex; gap: 8px; margin-top: 12px; }
@@ -156,24 +97,23 @@ dialog button { width: 100%; }
   overflow: hidden;
   padding: 24px 20px 20px;
   border: 6px solid #f0c33c;
-  color: #fff;
   text-align: center;
 }
-#win.purple { background: #6b2d8f; }
-#win.orange { background: #a8400c; }
+#win.white { color: #1d3440; background: #fbf8f0; }
+#win.blue { color: #fff; background: #17569f; }
 #win::backdrop { background: #0b2533b3; }
 #win h2 { font-size: 2.6rem; line-height: 1.1; }
 #win p { margin: 8px 0 20px; font-size: 1.05rem; }
 #win button { position: relative; margin-top: 10px; color: #1d3440; font-weight: 600; }
-.win-bust {
+.win-statue {
   width: 130px;
-  height: 150px;
-  padding: 10px;
-  border-radius: 50%;
-  background: #ffe9a6;
+  height: 190px;
+  padding: 12px 8px 20px;
+  border-radius: 40px;
+  background: linear-gradient(#ffe9a6, #e9bd55);
 }
 
-#win h2, #win p, .win-bust { position: relative; } /* above the confetti */
+#win h2, #win p, .win-statue { position: relative; } /* above the confetti */
 
 #confetti i {
   position: absolute;

@@ -13,16 +13,16 @@
 export const BOARD_SIZE = 5;
 export const WIN_LEVEL = 3;
 export const DOME = 4; // the height of a finished, domed tower
-export const WORKERS = ["purple-1", "purple-2", "orange-1", "orange-2"]; // placing order
+export const WORKERS = ["white-1", "white-2", "blue-1", "blue-2"]; // placing order
 
 export const teamOf = (worker) => worker.split("-")[0];
-const opponent = (team) => (team === "purple" ? "orange" : "purple");
+const opponent = (team) => (team === "white" ? "blue" : "white");
 const has = (squares, row, col) => squares.some(([r, c]) => r === row && c === col);
 
 const START = {
   heights: Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(0)),
   positions: {}, // worker -> [row, col]
-  turn: "purple",
+  turn: "white",
   phase: "place", // place, move, build or over
   moved: null, // the worker that must build
   winner: null,
@@ -76,7 +76,7 @@ export function play(game, { action, worker, row, col }) {
     }
     const next = { ...game, positions: { ...game.positions, [worker]: [row, col] } };
     const following = WORKERS[count + 1];
-    return following ? { ...next, turn: teamOf(following) } : startTurn(next, "purple");
+    return following ? { ...next, turn: teamOf(following) } : startTurn(next, "white");
   }
   if (action === "move") {
     if (!WORKERS.includes(worker) || !has(legalMoves(game, worker), row, col)) {

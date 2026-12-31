@@ -1,8 +1,9 @@
 # Santorini
 
-The board game Santorini as a small web app, built with React: a 5x5 board seen
-from above and two teams, purple and orange, with two workers each. Two players
-share one screen, and the whole game fits an iPhone 17 held upright.
+The board game Santorini as a small web app, built with React: a 5x5 island
+board seen at an angle and two teams of marble gods and goddesses, one in white
+togas and one in blue. Two players share one screen, and the whole game fits an
+iPhone 17 held upright.
 
 Everything runs in the browser. The current game is saved there too, so closing
 the page doesn't lose it.
@@ -11,8 +12,8 @@ the page doesn't lose it.
 
 These are the standard two-player rules, without god powers.
 
-1. Purple places two workers on any empty squares, then orange does the same.
-   Purple takes the first turn.
+1. White places two workers on any empty squares, then blue does the same.
+   White takes the first turn.
 2. On your turn, move one worker to a neighbouring square, diagonals included.
    It can climb one level at most, and drop any number. It can't enter a square
    with a worker or a dome.

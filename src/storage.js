@@ -5,7 +5,11 @@ const KEY = "santorini-steps";
 
 export function loadSteps() {
   try {
-    const steps = JSON.parse(localStorage.getItem(KEY)) ?? [];
+    // The teams used to be purple and orange, so older saved games are renamed.
+    const saved = (localStorage.getItem(KEY) ?? "[]")
+      .replaceAll('"purple-', '"white-')
+      .replaceAll('"orange-', '"blue-');
+    const steps = JSON.parse(saved);
     replay(steps); // throws if the saved game is damaged
     return steps;
   } catch {
